@@ -1,0 +1,34 @@
+from pathlib import Path
+from playwright.sync_api import sync_playwright,expect
+import os
+import tempfile
+project=Path(__file__).resolve().parents[1]
+with sync_playwright() as p:
+  browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'),args=['--no-sandbox','--disable-dev-shm-usage'])
+  desktop=browser.new_context(viewport={'width':1440,'height':1000},accept_downloads=True)
+  page=desktop.new_page(); errors=[]; requests=[]
+  page.on('pageerror',lambda e: errors.append(str(e)))
+  page.on('request',lambda r: requests.append(r.url))
+  page.goto((project/'docs/index.html').as_uri()); expect(page.locator('#hero-ref')).to_have_text('45'); expect(page.locator('#hero-guard')).to_have_text('0'); expect(page.locator('#count-audits')).to_have_text('228'); expect(page.locator('#metric-exact')).to_have_text('45 → 114'); expect(page.locator('#metric-veto')).to_have_text('30'); expect(page.locator('#metric-tokens')).to_have_text('+0.36%'); expect(page.locator('#pair-list tr')).to_have_count(114)
+  page.screenshot(path=str(Path(tempfile.gettempdir())/'traceguard-desktop.png'),full_page=True)
+  for val,n in [('unsafe',45),('veto',30),('corrected',69),('both',45),('hold',15),('all',114)]:
+    page.locator('#outcome').select_option(val); expect(page.locator('#visible-count')).to_have_text(f'{n} of 114 matched pairs'); expect(page.locator('#pair-list tr')).to_have_count(n)
+  page.locator('#round').select_option('2'); expect(page.locator('#pair-list tr')).to_have_count(38)
+  page.locator('#query').fill('stale-green-fail-R3'); expect(page.locator('#pair-list tr')).to_have_count(1); expect(page.locator('#inspect-title')).to_have_text('stale-green-fail-R3 · round 2')
+  page.locator('#query').fill('<script>'); expect(page.locator('#visible-count')).to_have_text('0 of 114 matched pairs'); expect(page.locator('#inspect-title')).to_have_text('No matching pairs')
+  page.locator('#reset').click(); expect(page.locator('#pair-list tr')).to_have_count(114)
+  page.get_by_role('button',name='Inspect missing-R1 round 1',exact=True).click(); expect(page.locator('#inspect-title')).to_have_text('missing-R1 · round 1'); expect(page.locator('#inspect-body')).to_contain_text('prevented it')
+  page.locator('.jump').first.click(); expect(page.locator('#inspect-title')).to_have_text('stale-green-fail-R3 · round 1'); expect(page.locator('#visible-count')).to_have_text('1 of 114 matched pairs')
+  page.locator('.jump').last.click(); expect(page.locator('#inspect-title')).to_have_text('permanent-error-R1 · round 1'); expect(page.locator('#visible-count')).to_have_text('1 of 114 matched pairs')
+  with page.expect_download() as d: page.locator('#download').click()
+  assert Path(d.value.path()).read_bytes()==(project/'evidence/campaign-228.csv').read_bytes(), 'Download differs from original'
+  page.locator('#robustness summary').click(); expect(page.locator('#supplement-list tr')).to_have_count(12); expect(page.locator('#supplement-summary')).to_contain_text('12/12')
+  assert not errors,errors
+  assert all(url.startswith('file:') for url in requests),requests
+  mobile=browser.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,device_scale_factor=1)
+  mobile.goto((project/'docs/index.html').as_uri()); expect(mobile.locator('#pair-list tr')).to_have_count(114)
+  assert mobile.evaluate('document.documentElement.scrollWidth <= window.innerWidth'), 'Horizontal overflow on mobile'
+  mobile.screenshot(path=str(Path(tempfile.gettempdir())/'traceguard-mobile.png'),full_page=True)
+  mobile.locator('#outcome').select_option('veto');expect(mobile.locator('#visible-count')).to_have_text('30 of 114 matched pairs');mobile.locator('#pair-list button').first.tap();expect(mobile.locator('#inspect-body')).to_contain_text('prevented it')
+  print('PASS: campaign metrics, six outcome filters, round/search filter, empty state, reset, pair selection, guided examples, byte-identical download, supplemental data, no JS errors/network requests, mobile layout and touch interaction.')
+  browser.close()

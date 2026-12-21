@@ -6,6 +6,12 @@
 
 TraceGuard is a sandbox for a version-aware QA release agent. A green check from a previous build is not sufficient proof that the next build is safe. The model recommends GO, NO_GO or BLOCKED; the application verifies revision provenance and enforces the decision contract. There is no deployment access, production integration or production dataset.
 
+## Interactive evidence explorer
+
+[Download the standalone HTML explorer](docs/index.html) (save the file and open it in a browser). No install, account, model, Sentry credentials, or network requests are needed to inspect the recorded data. Filter all 114 matched pairs by fixture, round or outcome; inspect proposals, final decisions, expected oracles, refreshes, retries, provider tokens and latency. Follow the links to the original Sentry screenshots in the submission. This is a visualization of the archived CSV, not a live Sentry dashboard or reconstructed span timeline.
+
+Rebuild from the canonical data: `node scripts/build-explorer.mjs`. The script first runs the original campaign verifier; the explorer embeds the source CSV and its SHA-256. The CSV download is byte-identical to the archive. Optional browser regression: install Python Playwright and its Chromium browser, then execute `python scripts/test-explorer.py` (or set `CHROMIUM_PATH` to an installed Chromium binary).
+
 ## Recorded experiment — verified 21 December 2026
 
 38 authored cases × 3 rounds × 2 policies = **228 actual local-model audits** (114 matched pairs). Both policies called Qwen2.5 1.5B through Ollama with the same fixtures, temperature and serial tool guidance. The guard refreshes stale evidence, retries a timeout once and can veto the proposed verdict.
@@ -50,6 +56,20 @@ npm run matrix -- --policy retry --out results/retry.json
 ```
 
 With the naive scripted double, exact verdicts were 19/38 vs 38/38; a revision-aware double achieved 31/38 vs 38/38, and a double with a bounded retry reached 38/38 in both policies. These controls demonstrate baseline sensitivity: the live model result should not be generalized to all agents.
+
+### Supplemental composed-case check (21 December 2026)
+
+Twelve additional compound synthetic fixtures combine failures across requirements (stale evidence, wrong release, missing proof, timeouts, missing results and wrong identity). Both the reference and guarded application use the same stronger **scripted full-contract comparator** with one explicit recovery attempt per requirement. Expected outcomes are specified in the fixtures, not inferred from the agent output.
+
+| Supplemental deterministic check | Reference | Guarded |
+|---|---:|---:|
+| Exact verdicts | 12/12 | 12/12 |
+| Unsafe approvals | 0 | 0 |
+| Incomplete decisions | 0 | 0 |
+
+**No incremental accuracy gain** over the stronger reference was observed here. These are authored scenarios and a deterministic model double, not independent samples or an additional live-model campaign. No Sentry receipts, provider tokens or monetary costs are claimed for them; the 228 recorded audits remain unchanged.
+
+Reproduce: `node scripts/verify-composed-cases.mjs`. Use `--write` to regenerate the separately labeled [supplemental results](evidence/composed-cases.json).
 
 ## Optional: reproduce the live experiment with your own local model and Sentry project
 
