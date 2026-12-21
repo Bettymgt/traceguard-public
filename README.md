@@ -2,13 +2,13 @@
 
 **45 unsafe release approvals → 0** on a matched synthetic QA evidence suite, using a local tool-calling model and Sentry Agent Tracing.
 
-[92-second narrated demo](https://youtu.be/4baWYb2Vdvg) · [Sentry Challenge submission and original trace screenshots](https://dev.to/mengistu_bethlehem_0d4674/my-qa-agent-made-45-unsafe-release-approvals-sentry-showed-why-3cin)
+[**Open the interactive evidence explorer**](https://bettymgt.github.io/traceguard-public/) · [92-second narrated demo](https://youtu.be/4baWYb2Vdvg) · [Sentry Challenge submission and original trace screenshots](https://dev.to/mengistu_bethlehem_0d4674/my-qa-agent-made-45-unsafe-release-approvals-sentry-showed-why-3cin)
 
 TraceGuard is a sandbox for a version-aware QA release agent. A green check from a previous build is not sufficient proof that the next build is safe. The model recommends GO, NO_GO or BLOCKED; the application verifies revision provenance and enforces the decision contract. There is no deployment access, production integration or production dataset.
 
 ## Interactive evidence explorer
 
-[Download the standalone HTML explorer](docs/index.html) (save the file and open it in a browser). No install, account, model, Sentry credentials, or network requests are needed to inspect the recorded data. Filter all 114 matched pairs by fixture, round or outcome; inspect proposals, final decisions, expected oracles, refreshes, retries, provider tokens and latency. Follow the links to the original Sentry screenshots in the submission. This is a visualization of the archived CSV, not a live Sentry dashboard or reconstructed span timeline.
+[**Open the live explorer — no login required**](https://bettymgt.github.io/traceguard-public/) or [download the standalone HTML file](docs/index.html) (save it and open in a browser). No install, account, model, Sentry credentials, or network requests are needed to inspect the recorded data. Filter all 114 matched pairs by fixture, round or outcome; inspect proposals, final decisions, expected oracles, refreshes, retries, provider tokens and latency. Follow the links to the original Sentry screenshots in the submission. This is a visualization of the archived CSV, not a live Sentry dashboard or reconstructed span timeline.
 
 Rebuild from the canonical data: `node scripts/build-explorer.mjs`. The script first runs the original campaign verifier; the explorer embeds the source CSV and its SHA-256. The CSV download is byte-identical to the archive. Optional browser regression: install Python Playwright and its Chromium browser, then execute `python scripts/test-explorer.py` (or set `CHROMIUM_PATH` to an installed Chromium binary).
 
