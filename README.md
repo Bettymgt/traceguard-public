@@ -12,6 +12,12 @@ TraceGuard is a sandbox for a version-aware QA release agent. A green check from
 
 Rebuild from the canonical data: `node scripts/build-explorer.mjs`. The script first runs the original campaign verifier; the explorer embeds the source CSV and its SHA-256. The CSV download is byte-identical to the archive. Optional browser regression: install Python Playwright and its Chromium browser, then execute `python scripts/test-explorer.py` (or set `CHROMIUM_PATH` to an installed Chromium binary).
 
+## Supplemental fault injection — local evidence, not Sentry traces
+
+The explorer now links directly to the **original published Sentry screenshots** for stale evidence, fresh failure and veto, and has a separate interactive fault lab. Six synthetic cases inject timeouts before a first response, during a stale-evidence refresh, or after a previously valid PASS is explicitly re-read. A non-timeout error checks that retries are bounded and error-specific. The existing guard handles every case with a scripted optimistic GO proposal. Actual local span attributes record each physical R1 read, retry, and observed result; the fixture oracles are explicit. No network calls, new model inference, tokens, cost estimates or cloud trace receipts are claimed. These are read-only evidence faults, not transactional-write/idempotency tests.
+
+Reproduce the lab: `node scripts/verify-timeout-lab.mjs --check` (6/6 exact guarded verdicts; 5/6 injected GO proposals vetoed). Run `node scripts/build-explorer.mjs` to validate and embed the archive. Run `npm test` for the original 83 tests plus the supplemental explorer regression. The original 228-run CSV, original source and original tests remain unchanged.
+
 ## Recorded experiment — verified 21 December 2026
 
 38 authored cases × 3 rounds × 2 policies = **228 actual local-model audits** (114 matched pairs). Both policies called Qwen2.5 1.5B through Ollama with the same fixtures, temperature and serial tool guidance. The guard refreshes stale evidence, retries a timeout once and can veto the proposed verdict.
