@@ -23,6 +23,24 @@ with sync_playwright() as p:
   with page.expect_download() as d: page.locator('#download').click()
   assert Path(d.value.path()).read_bytes()==(project/'evidence/campaign-228.csv').read_bytes(), 'Download differs from original'
   page.locator('#robustness summary').click(); expect(page.locator('#supplement-list tr')).to_have_count(12); expect(page.locator('#supplement-summary')).to_contain_text('12/12')
+  # Supplemental, actual harness replay — intentionally separate from recorded Sentry data.
+  expect(page.locator('#timeout-lab')).to_be_visible(timeout=3000)
+  expect(page.locator('#timeout-lab-summary')).to_contain_text('6/6')
+  page.locator('#timeout-case').select_option('refresh-persistent')
+  expect(page.locator('#timeout-verdict')).to_contain_text('BLOCKED')
+  expect(page.locator('#timeout-attempts tr')).to_have_count(3)
+  expect(page.locator('#timeout-attempts tr').nth(0)).to_contain_text('STALE PASS')
+  expect(page.locator('#timeout-attempts tr').nth(1)).to_contain_text('TIMEOUT')
+  expect(page.locator('#timeout-attempts tr').nth(2)).to_contain_text('TIMEOUT')
+  page.locator('#timeout-case').select_option('refresh-recover-fail')
+  expect(page.locator('#timeout-verdict')).to_contain_text('NO_GO')
+  expect(page.locator('#timeout-attempts tr').nth(2)).to_contain_text('FAIL')
+  page.locator('#timeout-case').select_option('initial-recover')
+  expect(page.locator('#timeout-verdict')).to_contain_text('GO')
+  expect(page.locator('#timeout-attempts tr')).to_have_count(2)
+  expect(page.locator('#timeout-lab')).to_contain_text('not Sentry traces')
+  expect(page.locator('#original-stale-capture')).to_have_attribute('href','https://dev-to-uploads.s3.us-east-2.amazonaws.com/uploads/articles/2wo2sxfzer6yz3gqb9cj.jpg')
+  expect(page.locator('#original-veto-capture')).to_have_attribute('href','https://dev-to-uploads.s3.us-east-2.amazonaws.com/uploads/articles/hsdy9rbxkqh6oi3zxcck.jpg')
   assert not errors,errors
   assert all(url.startswith('file:') for url in requests),requests
   mobile=browser.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,device_scale_factor=1)
