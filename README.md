@@ -1,2 +1,102 @@
-# traceguard-public
-Version-aware QA release agent — Sentry Agent Tracing Challenge, reproducible tests and sanitized evidence.
+# TraceGuard — prove the release evidence, not just the agent's confidence
+
+**45 unsafe release approvals → 0** on a matched synthetic QA evidence suite, using a local tool-calling model and Sentry Agent Tracing.
+
+[92-second narrated demo](https://youtu.be/4baWYb2Vdvg) · [Sentry Challenge submission and original trace screenshots](https://dev.to/mengistu_bethlehem_0d4674/my-qa-agent-made-45-unsafe-release-approvals-sentry-showed-why-3cin)
+
+TraceGuard is a sandbox for a version-aware QA release agent. A green check from a previous build is not sufficient proof that the next build is safe. The model recommends GO, NO_GO or BLOCKED; the application verifies revision provenance and enforces the decision contract. There is no deployment access, production integration or production dataset.
+
+## Recorded experiment — verified 21 December 2026
+
+38 authored cases × 3 rounds × 2 policies = **228 actual local-model audits** (114 matched pairs). Both policies called Qwen2.5 1.5B through Ollama with the same fixtures, temperature and serial tool guidance. The guard refreshes stale evidence, retries a timeout once and can veto the proposed verdict.
+
+| Metric | Reference | Protected |
+|---|---:|---:|
+| Exact final decisions | 45/114 | 114/114 |
+| Unsafe GO on 75 ineligible runs | 45 | 0 |
+| Unnecessary holds on 39 eligible runs | 15 | 0 |
+| Model calls | 456 | 456 |
+| Tool executions | 342 | 417 |
+| Total provider-reported tokens | 182,156 | 182,820 |
+| Median elapsed time | 18.93 s | 18.57 s |
+| p95 elapsed time | 22.85 s | 23.64 s |
+
+The protected model still proposed 30 unsafe approvals on those 75 runs; the guard stopped them. The 0.36% token increase and 0.79 s p95 increase are the observed trade-off. No metered hosted LLM API charge was incurred; compute and telemetry costs were not measured.
+
+**Scope:** these results are limited to authored, repeated synthetic test cases. The repeats are not independent samples. This is a comparison of complete policies, not isolated interventions, and is not a production safety guarantee. Proof references are fixture labels rather than authenticated attestations.
+
+## Quickstart (no model, account, API key or Sentry project required)
+
+Requirements: Node.js 22+ (tested with 24.24.0) and npm. Dependencies are locked. The first dependency install requires registry access.
+
+```bash
+npm ci
+npm test                         # 83 original automated tests
+npm run demo                     # four labeled replay runs
+npm run matrix                   # 76 scripted runs, NOT AI performance
+node src/report.mjs              # generated results/report.html
+node scripts/verify-campaign.mjs  # recalculate the archived live metrics
+```
+
+Public snapshot checks (21 December 2026): fresh dependency install, 83/83 tests, all three scripted matrices, campaign export verifier and locked-dependency audit (zero reported advisories at verification time). This does not constitute a security certification.
+
+The real Sentry SDK integration tests send to a local test receiver. The scripted demo and matrix make no model or Sentry cloud requests and do not fabricate provider token counts. The HTML report is a local report, not a Sentry screenshot.
+
+### Replay sensitivity checks
+
+```bash
+npm run matrix -- --policy revision --out results/revision.json
+npm run matrix -- --policy retry --out results/retry.json
+```
+
+With the naive scripted double, exact verdicts were 19/38 vs 38/38; a revision-aware double achieved 31/38 vs 38/38, and a double with a bounded retry reached 38/38 in both policies. These controls demonstrate baseline sensitivity: the live model result should not be generalized to all agents.
+
+## Optional: reproduce the live experiment with your own local model and Sentry project
+
+Only use a disposable Sentry project and synthetic data; do not use work or customer credentials. Install [Ollama](https://ollama.com/) locally, download `qwen2.5:1.5b`, and start the local server. Never expose the model port or your Sentry DSN. The command below **sends telemetry to your Sentry project**; run it only with that explicit intent.
+
+```bash
+ollama pull qwen2.5:1.5b
+cp .env.example .env
+```
+
+Edit `.env` locally (ignored by Git). Set `SENTRY_DSN` to your own test project's DSN, leave `MODEL_API_KEY` blank for local Ollama, then set the following values:
+
+```dotenv
+MODEL_BASE_URL=http://127.0.0.1:11434/v1
+MODEL_NAME=qwen2.5:1.5b
+MODEL_PROVIDER=ollama
+TG_SERIAL_READS=1
+SEND_SENTRY=1
+ALLOW_HOSTED_MODEL=0
+RECORD_SYNTHETIC=0
+```
+
+```bash
+npm run live:smoke
+npm run live:matrix -- --repetitions 3 --out results/new-run.json
+node src/report.mjs results/new-run.json results/new-run.html
+```
+
+The full campaign requires 228 audits and can take substantial time and compute. Timings, decisions and trace IDs may differ; compare your own recorded observations. Confirm the new trace IDs in Sentry rather than relying on an SDK flush or the local report. A failed or incomplete model pair invalidates the matrix; an unsuccessful flush is a separate failure.
+
+## How Sentry exposed the failure
+
+```text
+invoke_agent TraceGuard              (gen_ai.invoke_agent)
+├── chat <model>                    (gen_ai.chat; provider token usage)
+├── read_test_result R1             (gen_ai.execute_tool)
+├── ...                             (additional model/tool spans)
+└── chat <model>                    (final model proposal)
+```
+
+Compare `qa.source_revision` with `qa.target_revision` on tool spans. The root records `qa.proposed`, `qa.verdict`, `qa.oracle` and `qa.decision_reason`; `qa.pair_id` and `qa.round` correlate the before/after audits. The `qa.proposed=GO` versus `qa.verdict!=GO` signal identifies a near miss even when the final decision is correct. The original article contains the six Sentry screenshots and the demo shows the actual diagnosis.
+
+## Public evidence and provenance
+
+- [`evidence/campaign-228.csv`](evidence/campaign-228.csv) is a privacy-minimized export of all 228 recorded runs, with trace IDs removed. The retained `seenInSentry` flag records the prior receipt check; it is **not** a fresh or independently public verification of Sentry ingestion.
+- [`scripts/verify-campaign.mjs`](scripts/verify-campaign.mjs) validates the case/round/policy pairs against the actual fixture oracles and recomputes headline metrics. This verifies the export's arithmetic, not the authenticity of each model response.
+- Original experiment code: campaign commit `e1cae3f`; the `src/`, `test/`, `package.json` and `package-lock.json` files in this clean publication match that tested snapshot. [`evidence/source-sha256.txt`](evidence/source-sha256.txt) records their SHA-256 checksums. Documentation and the export verifier were added for public review.
+- The original private Git history, raw trace IDs, prompts, credentials, private dashboard and CI logs are not included. Prompt/response content recording and hosted model access are disabled by default.
+
+Built for the [Sentry Agent Tracing Challenge](https://dev.to/challenges/sentry-2026-12-02). Original work by Betty (Lead QA Automation), with AI assistance. The public snapshot is provided for challenge review and reproducibility.
