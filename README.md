@@ -6,6 +6,12 @@
 
 TraceGuard is a sandbox for a version-aware QA release agent. A green check from a previous build is not sufficient proof that the next build is safe. The model recommends GO, NO_GO or BLOCKED; the application verifies revision provenance and enforces the decision contract. There is no deployment access, production integration or production dataset.
 
+## Guided release review
+
+[**Start the guided review — no login**](https://bettymgt.github.io/traceguard-public/replay.html). Compare the reference and guarded outcomes on three selected pairs of the separately recorded 12-audit Cloud smoke, then inspect Chromium evidence, normalized telemetry and the release verdict. The confirmed missing-auth-proof warning and observed token counts are explicitly distinguished from the other CI-only child-span summaries. This is a replay of recorded evidence, not a new inference run or production claim.
+
+Rebuild: `node scripts/build-judge-replay.mjs`. Verify with `CHROMIUM_PATH=/usr/bin/chromium python scripts/test-judge-replay.py` (omit the environment variable if using Playwright's own Chromium).
+
 ## Interactive evidence explorer
 
 [**Open the live explorer — no login required**](https://bettymgt.github.io/traceguard-public/) or [download the standalone HTML file](docs/index.html) (save it and open in a browser). No install, account, model, Sentry credentials, or network requests are needed to inspect the recorded data. Filter all 114 matched pairs by fixture, round or outcome; inspect proposals, final decisions, expected oracles, refreshes, retries, provider tokens and latency. Follow the links to the original Sentry screenshots in the submission. This is a visualization of the archived CSV, not a live Sentry dashboard or reconstructed span timeline.
