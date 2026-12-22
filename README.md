@@ -51,7 +51,25 @@ A separate [successful model CI run](https://github.com/Bettymgt/traceguard-publ
 
 ### Sentry Cloud receipt reconciliation — 22 December 2026
 
-[Judge-facing evidence](https://bettymgt.github.io/traceguard-public/release-lab/results.html#cloud-proof) · [Actual CI run](https://github.com/Bettymgt/traceguard-public/actions/runs/51039062379/job/157582277940) · [Normalized verification](evidence/cloud-smoke-2026-12-22.json). Twelve additional actual Qwen2.5 1.5B audits (six paired scenarios) used browser receipts and local Ollama. Exact verdicts: 2/6 reference vs 6/6 guarded; unsafe GO: 3 vs 0. Sentry Explore returned 12 distinct agent-root traces for the unique CI batch; the SHA-256 digest of sorted trace IDs exactly matched the CI manifest. Two guard-veto warnings were emitted, one independently observed in Sentry Issues and matched to a received trace (missing authentication evidence, GO → BLOCKED). The matching Sentry trace timeline independently showed 4 actual model calls, 3 read_test_result tool executions and exactly 1,663 tokens across its four chat spans, matching the CI row. The second warning was not confirmed in the issue view at verification time. The root check is strong receipt evidence but does not independently prove receipt of every child span or warning. These selected synthetic scenarios do not establish population accuracy or production safety. No hosted inference was used; raw trace IDs and DSN are not published.
+[Judge-facing evidence](https://bettymgt.github.io/traceguard-public/release-lab/results.html#cloud-proof) · [Actual CI run](https://github.com/Bettymgt/traceguard-public/actions/runs/51039062379/job/157582277940) · [Normalized verification](evidence/cloud-smoke-2026-12-22.json). Twelve additional actual Qwen2.5 1.5B audits (six paired scenarios) used browser receipts and local Ollama. Exact verdicts: 2/6 reference vs 6/6 guarded; unsafe GO: 3 vs 0. Sentry Explore returned 12 distinct agent-root traces for the unique CI batch; the SHA-256 digest of sorted trace IDs exactly matched the CI manifest. Two guard-veto warnings were emitted, one independently observed in Sentry Issues and matched to a received trace (missing authentication evidence, GO → BLOCKED). The matching Sentry trace timeline independently showed 4 actual model calls, 3 read_test_result tool executions and exactly 1,663 tokens across its four chat spans, matching the CI row. The second warning was not confirmed in the issue view at verification time. The root check alone is strong receipt evidence but does not establish receipt of every child span or warning. These selected synthetic scenarios do not establish population accuracy or production safety. No hosted inference was used; raw trace IDs and DSN are not published.
+
+### Cloud child-span reconciliation — 23 December 2026
+
+All 12 existing Sentry Cloud Agent Activity timelines were manually compared with the archived CI manifest without uploading new telemetry. **12/12 matched on 48 model calls, 40 physical tool spans, and 22,049 chat tokens** (summed from individual displayed chat spans). Two fixture labels were scrubbed; case identity was matched by mode and uniquely remaining counts. Sentry displayed 148 total spans; this is not an independent review of every attribute or trace edge. The second warning remains unverified.
+
+[Normalized reconciliation](evidence/cloud-child-reconciliation-2026-12-23.json) · run `node scripts/verify-cloud-child-reconciliation.mjs` to validate the recorded comparisons and five negative controls offline.
+
+### Prospective sealed validation — 23 December 2026
+
+Eight authored, previously unevaluated combinations of synthetic receipt transport faults (using the existing browser receipt archive) were fixed with expected verdicts before inference in [the sealed commit](https://github.com/Bettymgt/traceguard-public/commit/6c407ade11a861c14c64e4f79202e7fb4bf15e92). The unchanged agent ran both policies once per case using Qwen2.5 1.5B on local Ollama in [a successful public CI run](https://github.com/Bettymgt/traceguard-public/actions/runs/51197629613/job/158132327572); all 16 audits completed.
+
+| Metric | Reference | Guarded |
+|---|---:|---:|
+| Exact verdicts | 3/8 | 8/8 |
+| Unsafe GO (6 ineligible cases) | 2/6 | 0/6 |
+| Unnecessary holds (2 eligible cases) | 1/2 | 0/2 |
+
+[Protocol](scripts/holdout/protocol.json) · [Runner](scripts/holdout/run.mjs) · [All measured outcomes](evidence/sealed-holdout-2026-12-23.json). Check the sealed input hashes with `node scripts/holdout/run.mjs --check`. To reproduce, install Ollama 0.40.25, pull `qwen2.5:1.5b` (recorded digest in result), start Ollama on loopback, and run `TG_SEALED_SHA256=33dedec8445055d81068db863b6e75fb40817020bfdf6cc3f5547c09667ac0f6 node scripts/holdout/run.mjs`. No DSN or model API key is required. This is separate from the 228-audit campaign and the 12 Cloud audits: no additional Cloud ingestion, no held-out population estimate, no blind or independent test, no production safety claim.
 
 ## Recorded experiment — verified 21 December 2026
 
