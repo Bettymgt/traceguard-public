@@ -39,6 +39,10 @@ Reproduce: `node scripts/verify-sentry-evidence.mjs --check`. The [normalized re
 
 The receipt-driven comparator crosses 15 authored cases, six evidence orders and two scripted model policies (180 paired comparisons). It records 48 unsafe reference GO decisions vs 0 guarded in the 90 optimistic-double pairs. The stronger full-contract double with bounded recovery achieves 90/90 with **both** policies, so no additional gain over that comparator is claimed. These are deterministic policy checks with browser evidence and injected receipt faults, not new independent AI runs. [Reproduce the lab](scripts/release-lab/README.md); inspect [all comparison outcomes](evidence/browser-backed-campaign.json).
 
+### Real local-model smoke on browser evidence (22 December 2026)
+
+A separate [successful model CI run](https://github.com/Bettymgt/traceguard-public/actions/runs/51035767317/job/157571036979) ran Qwen2.5 1.5B via local Ollama on four browser-receipt scenarios under both policies. Exact decisions: 1/4 reference vs 4/4 guarded; unsafe GO: 2 vs 0. The real Sentry SDK localhost receiver verified all eight agent roots and their model/tool descendants, including token usage, and one warning linked to the exact guarded trace and root span (model GO → BLOCKED for missing evidence). [Normalized smoke results](evidence/local-model-smoke.json). This small, exploratory run is separate from the historical 228 audits and scripted browser matrix. It demonstrates SDK transport and correlation locally, **not a new Sentry Cloud receipt**. No warning is emitted unless a real GO proposal is vetoed.
+
 ## Recorded experiment — verified 21 December 2026
 
 38 authored cases × 3 rounds × 2 policies = **228 actual local-model audits** (114 matched pairs). Both policies called Qwen2.5 1.5B through Ollama with the same fixtures, temperature and serial tool guidance. The guard refreshes stale evidence, retries a timeout once and can veto the proposed verdict.

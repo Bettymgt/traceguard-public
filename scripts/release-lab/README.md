@@ -28,7 +28,7 @@ A standard GitHub-hosted public-repository CI job is configured on the isolated 
 
 ## Separate real-model loopback smoke
 
-The optional isolated CI workflow pins the official Ollama release by SHA-256, loads the local Qwen2.5 1.5B model, and runs four cases under both policies with actual browser receipts. The Sentry SDK receiver verifies real model spans, provider token accounting, root and parent IDs, and any emitted warning's trace/root linkage. It never uses an external DSN. Only a completed observed run can establish the result.
+The optional isolated CI workflow pins the official Ollama release by SHA-256, loads the local Qwen2.5 1.5B model, and runs four cases under both policies with actual browser receipts. The Sentry SDK receiver verifies real model spans, provider token accounting, root and parent IDs, and any emitted warning's trace/root linkage. It never uses an external DSN. [Observed successful execution](https://github.com/Bettymgt/traceguard-public/actions/runs/51035767317/job/157571036979): eight audits, eight verified roots, one linked warning; exact decisions 1/4 vs 4/4 and unsafe GO 2 vs 0. The [normalized archive](../../evidence/local-model-smoke.json) records all rows and model identity, with no raw trace IDs. This is a small exploratory real-model run, not the scripted matrix or a representative accuracy estimate.
 
 ```bash
 node scripts/release-lab/local-model-smoke.mjs evidence/playwright-receipts.json
