@@ -16,7 +16,22 @@ Rebuild from the canonical data: `node scripts/build-explorer.mjs`. The script f
 
 The explorer now links directly to the **original published Sentry screenshots** for stale evidence, fresh failure and veto, and has a separate interactive fault lab. Six synthetic cases inject timeouts before a first response, during a stale-evidence refresh, or after a previously valid PASS is explicitly re-read. A non-timeout error checks that retries are bounded and error-specific. The existing guard handles every case with a scripted optimistic GO proposal. Actual local span attributes record each physical R1 read, retry, and observed result; the fixture oracles are explicit. No network calls, new model inference, tokens, cost estimates or cloud trace receipts are claimed. These are read-only evidence faults, not transactional-write/idempotency tests.
 
-Reproduce the lab: `node scripts/verify-timeout-lab.mjs --check` (6/6 exact guarded verdicts; 5/6 injected GO proposals vetoed). Run `node scripts/build-explorer.mjs` to validate and embed the archive. Run `npm test` for the original 83 tests plus the supplemental explorer regression. The original 228-run CSV, original source and original tests remain unchanged.
+Reproduce the lab: `node scripts/verify-timeout-lab.mjs --check` (6/6 exact guarded verdicts; 5/6 injected GO proposals vetoed). Run `node scripts/build-explorer.mjs` to validate and embed the archive. Run `npm test` for the original 83 tests plus the supplemental explorer and SDK regressions. The original 228-run CSV, original source and original tests remain unchanged.
+
+## Supplemental Sentry SDK diagnostic — a green span is not a safe release
+
+[Inspect the SDK evidence in the explorer](https://bettymgt.github.io/traceguard-public/#sdk-lab). Four controlled audits run the unchanged guard with a scripted model and the real Sentry Node SDK (11.28.0), sending envelopes **only to a temporary localhost receiver**. A lab-only warning is captured inside the agent root when the model proposes GO and the guard vetoes it.
+
+| Scenario | SDK root status | Model → final decision | Correlated warning |
+|---|---|---|---|
+| Stale PASS, refresh timeout, current FAIL | ok | GO → NO_GO | Yes |
+| Stale PASS, two refresh timeouts | ok | GO → BLOCKED | Yes |
+| Current PASS | ok | GO → GO | No |
+| Synthetic model failure | error | BLOCKED → BLOCKED | No |
+
+The receiver verifies all 4 root receipts, the child spans' actual trace and parent IDs, the observed R1 revision/attempt sequence, and both warning events' trace **and root span** IDs. The two near misses are notable precisely because their root status is `ok`. Removing one root from a copy of the observed receipt list tests reconciliation: a missing root is *unverified*, never treated as success. This is simulated receipt loss, not an actual crashed process.
+
+Reproduce: `node scripts/verify-sentry-evidence.mjs --check`. The [normalized receipt archive](evidence/sentry-sdk-lab.json) publishes only allowlisted attributes; raw SDK envelopes, IDs and machine metadata are not retained. No raw prompts or token counts were included in the observed envelopes. There is no Sentry Cloud upload, external model request, deployed warning rule or new model-performance measurement. The 228 historical audits and their original conclusions remain separate.
 
 ## Recorded experiment — verified 21 December 2026
 
@@ -43,7 +58,7 @@ Requirements: Node.js 22+ (tested with 24.24.0) and npm. Dependencies are locked
 
 ```bash
 npm ci
-npm test                         # 83 original tests + 1 supplemental regression
+npm test                         # 83 original tests + 2 supplemental regressions
 npm run demo                     # four labeled replay runs
 npm run matrix                   # 76 scripted runs, NOT AI performance
 node src/report.mjs              # generated results/report.html
@@ -122,7 +137,7 @@ Compare `qa.source_revision` with `qa.target_revision` on tool spans. The root r
 
 - [`evidence/campaign-228.csv`](evidence/campaign-228.csv) is a privacy-minimized export of all 228 recorded runs, with trace IDs removed. The retained `seenInSentry` flag records the prior receipt check; it is **not** a fresh or independently public verification of Sentry ingestion.
 - [`scripts/verify-campaign.mjs`](scripts/verify-campaign.mjs) validates the case/round/policy pairs against the actual fixture oracles and recomputes headline metrics. This verifies the export's arithmetic, not the authenticity of each model response.
-- Original experiment code: campaign commit `e1cae3f`; the `src/`, `test/`, `package.json` and `package-lock.json` files in this clean publication match that tested snapshot. [`evidence/source-sha256.txt`](evidence/source-sha256.txt) records their SHA-256 checksums. Documentation and the export verifier were added for public review.
+- Original experiment code: campaign commit `e1cae3f`; the original `src/`, 83 original tests, `package.json` and `package-lock.json` files in this clean publication match that tested snapshot; supplemental tests are separate. [`evidence/source-sha256.txt`](evidence/source-sha256.txt) records their SHA-256 checksums. Documentation and the export verifier were added for public review.
 - The original private Git history, raw trace IDs, prompts, credentials, private dashboard and CI logs are not included. Prompt/response content recording and hosted model access are disabled by default.
 
 Built for the [Sentry Agent Tracing Challenge](https://dev.to/challenges/sentry-2026-12-02). Original work by Betty (Lead QA Automation), with AI assistance. The public snapshot is provided for challenge review and reproducibility.

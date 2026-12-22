@@ -41,6 +41,17 @@ with sync_playwright() as p:
   expect(page.locator('#timeout-lab')).to_contain_text('not Sentry traces')
   expect(page.locator('#original-stale-capture')).to_have_attribute('href','https://dev-to-uploads.s3.us-east-2.amazonaws.com/uploads/articles/2wo2sxfzer6yz3gqb9cj.jpg')
   expect(page.locator('#original-veto-capture')).to_have_attribute('href','https://dev-to-uploads.s3.us-east-2.amazonaws.com/uploads/articles/hsdy9rbxkqh6oi3zxcck.jpg')
+  expect(page.locator('#sdk-summary')).to_contain_text('4/4')
+  expect(page.locator('#sdk-summary')).to_contain_text('2/2')
+  expect(page.locator('#sdk-verdict')).to_contain_text('Received · same trace and root span')
+  expect(page.locator('#sdk-attempts tr')).to_have_count(3)
+  expect(page.locator('#sdk-attempts tr').nth(1)).to_contain_text('TIMEOUT')
+  page.locator('#sdk-case').select_option('clean-control')
+  expect(page.locator('#sdk-verdict')).to_contain_text('None expected')
+  page.locator('#sdk-case').select_option('model-error-control')
+  expect(page.locator('#sdk-verdict')).to_contain_text('model_error')
+  expect(page.locator('#sdk-attempts tr')).to_have_count(0)
+  expect(page.locator('#sdk-receipts')).to_contain_text('unverified — not success')
   assert not errors,errors
   assert all(url.startswith('file:') for url in requests),requests
   mobile=browser.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,device_scale_factor=1)
