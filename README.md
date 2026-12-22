@@ -43,6 +43,10 @@ The receipt-driven comparator crosses 15 authored cases, six evidence orders and
 
 A separate [successful model CI run](https://github.com/Bettymgt/traceguard-public/actions/runs/51035767317/job/157571036979) ran Qwen2.5 1.5B via local Ollama on four browser-receipt scenarios under both policies. Exact decisions: 1/4 reference vs 4/4 guarded; unsafe GO: 2 vs 0. The real Sentry SDK localhost receiver verified all eight agent roots and their model/tool descendants, including token usage, and one warning linked to the exact guarded trace and root span (model GO → BLOCKED for missing evidence). [Normalized smoke results](evidence/local-model-smoke.json). This small, exploratory run is separate from the historical 228 audits and scripted browser matrix. It demonstrates SDK transport and correlation locally, **not a new Sentry Cloud receipt**. No warning is emitted unless a real GO proposal is vetoed.
 
+### Sentry Cloud receipt reconciliation — 22 December 2026
+
+[Judge-facing evidence](https://bettymgt.github.io/traceguard-public/release-lab/results.html#cloud-proof) · [Actual CI run](https://github.com/Bettymgt/traceguard-public/actions/runs/51039062379/job/157582277940) · [Normalized verification](evidence/cloud-smoke-2026-12-22.json). Twelve additional actual Qwen2.5 1.5B audits (six paired scenarios) used browser receipts and local Ollama. Exact verdicts: 2/6 reference vs 6/6 guarded; unsafe GO: 3 vs 0. Sentry Explore returned 12 distinct agent-root traces for the unique CI batch; the SHA-256 digest of sorted trace IDs exactly matched the CI manifest. Two guard-veto warnings were emitted, one independently observed in Sentry Issues and matched to a received trace (missing authentication evidence, GO → BLOCKED). The second warning was not confirmed in the issue view at verification time. The root check is strong receipt evidence but does not independently prove receipt of every child span or warning. These selected synthetic scenarios do not establish population accuracy or production safety. No hosted inference was used; raw trace IDs and DSN are not published.
+
 ## Recorded experiment — verified 21 December 2026
 
 38 authored cases × 3 rounds × 2 policies = **228 actual local-model audits** (114 matched pairs). Both policies called Qwen2.5 1.5B through Ollama with the same fixtures, temperature and serial tool guidance. The guard refreshes stale evidence, retries a timeout once and can veto the proposed verdict.
@@ -68,7 +72,7 @@ Requirements: Node.js 22+ (tested with 24.24.0) and npm. Dependencies are locked
 
 ```bash
 npm ci
-npm test                         # 83 original tests + 8 supplemental regressions
+npm test                         # 83 original tests + 8 supplemental regressions (91 total)
 npm run demo                     # four labeled replay runs
 npm run matrix                   # 76 scripted runs, NOT AI performance
 node src/report.mjs              # generated results/report.html
