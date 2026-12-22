@@ -1,0 +1,44 @@
+name: TraceGuard sealed local-model validation
+on:
+  push:
+    branches: [qa-sealed-validation-20261223]
+    paths: [.github/workflows/traceguard-sealed-validation.yml]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm test
+      - name: Verify the sealed protocol before inference
+        run: |
+          echo "33dedec8445055d81068db863b6e75fb40817020bfdf6cc3f5547c09667ac0f6  scripts/holdout/protocol.json" | sha256sum -c -
+          node scripts/holdout/run.mjs --check
+      - name: Install pinned official Ollama release
+        run: |
+          mkdir -p "$RUNNER_TEMP/ollama"
+          curl -fL --retry 2 -o "$RUNNER_TEMP/ollama.tar.zst" https://github.com/ollama/ollama/releases/download/v0.40.25/ollama-linux-amd64.tar.zst
+          echo "48dae470e2cf4a5d42d36dcf8a9364facef4bd277bf2a7a5e7518a9991d4ef99  $RUNNER_TEMP/ollama.tar.zst" | sha256sum -c -
+          tar --zstd -xf "$RUNNER_TEMP/ollama.tar.zst" -C "$RUNNER_TEMP/ollama"
+          rm "$RUNNER_TEMP/ollama.tar.zst"
+          echo "$RUNNER_TEMP/ollama/bin" >> "$GITHUB_PATH"
+      - name: Load model on loopback only
+        env:
+          OLLAMA_HOST: 127.0.0.1:11434
+        run: |
+          ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &
+          for i in $(seq 1 30); do if curl -fsS http://127.0.0.1:11434/api/version; then break; fi; sleep 2; done
+          ollama pull qwen2.5:1.5b
+          ollama list
+      - name: Run all 16 audits on the local model, no Sentry ingestion
+        env:
+          TG_SEALED_SHA256: 33dedec8445055d81068db863b6e75fb40817020bfdf6cc3f5547c09667ac0f6
+        run: node scripts/holdout/run.mjs
