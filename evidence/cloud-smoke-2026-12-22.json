@@ -187,7 +187,26 @@
     ],
     "verifiedAt": "2026-12-22T12:03:20+01:00",
     "method": "Sentry Explore exact batch filter and gen_ai.invoke_agent operation; 12 distinct trace IDs, SHA-256 of sorted IDs matched the CI manifest. Sentry Issues displayed a warning tagged with the same batch, guard_veto, browser-missing-auth-proof, BLOCKED; the linked trace was one of the 12 received roots. A second warning was emitted according to the CI log but not independently observed in the issue view at verification time.",
-    "limitations": "Root reconciliation does not independently establish receipt of every child span or warning. The second warning is unverified, not assumed lost. Small exploratory sample; selected synthetic scenarios, not a population or production safety guarantee."
+    "limitations": "Root reconciliation does not independently establish receipt of every child span or warning. The second warning is unverified, not assumed lost. Small exploratory sample; selected synthetic scenarios, not a population or production safety guarantee.",
+    "representativeTrace": {
+      "case": "missing-auth-proof",
+      "mode": "guarded",
+      "model": "qwen2.5:1.5b",
+      "observedLlmCalls": 4,
+      "observedToolExecutions": 3,
+      "observedTool": "read_test_result",
+      "observedChatTokenCounts": [
+        334,
+        378,
+        505,
+        446
+      ],
+      "observedTokenTotal": 1663,
+      "manifestTokenTotal": 1663,
+      "warningTraceMatched": true,
+      "uiRootDuration": "4.80 s",
+      "method": "Sentry AI trace timeline opened from the confirmed warning; four chat child buttons and three tool child buttons, with displayed token counts matching the normalized CI row."
+    }
   },
   "ciRun": "https://github.com/Bettymgt/traceguard-public/actions/runs/51039062379/job/157582277940",
   "modelName": "Qwen2.5 1.5B via local Ollama; no hosted inference"
