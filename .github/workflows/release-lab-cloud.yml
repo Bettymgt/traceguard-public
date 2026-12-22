@@ -1,0 +1,54 @@
+name: TraceGuard manually authorized Sentry Cloud smoke
+on:
+  workflow_dispatch:
+    inputs:
+      consent:
+        description: 'Type RUN-12 to send 12 synthetic audits to the configured existing Sentry project'
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event.inputs.consent == 'RUN-12' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - name: Validate receipt and historical record
+        run: |
+          sha256sum -c evidence/source-sha256.txt
+          node scripts/release-lab/build-results.mjs
+      - name: Install pinned official Ollama release
+        run: |
+          mkdir -p "$RUNNER_TEMP/ollama"
+          curl -fL --retry 2 -o "$RUNNER_TEMP/ollama.tar.zst" https://github.com/ollama/ollama/releases/download/v0.40.25/ollama-linux-amd64.tar.zst
+          echo "48dae470e2cf4a5d42d36dcf8a9364facef4bd277bf2a7a5e7518a9991d4ef99  $RUNNER_TEMP/ollama.tar.zst" | sha256sum -c -
+          tar --zstd -xf "$RUNNER_TEMP/ollama.tar.zst" -C "$RUNNER_TEMP/ollama"
+          rm "$RUNNER_TEMP/ollama.tar.zst"
+          echo "$RUNNER_TEMP/ollama/bin" >> "$GITHUB_PATH"
+      - name: Load local open-weight model
+        env:
+          OLLAMA_HOST: 127.0.0.1:11434
+        run: |
+          ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &
+          for i in $(seq 1 30); do if curl -fsS http://127.0.0.1:11434/api/version; then break; fi; sleep 2; done
+          ollama pull qwen2.5:1.5b
+      - name: Execute authorized cloud smoke without printing the DSN or private identifiers
+        env:
+          SENTRY_DSN: ${{ secrets.TG_SENTRY_DSN_TEMP }}
+          TG_ALLOW_CLOUD_SMOKE: '1'
+          TG_CLOUD_RUN_ID: cloud-${{ github.run_id }}-${{ github.run_attempt }}
+          TG_PRINT_NORMALIZED: '1'
+        run: |
+          if [ -z "$SENTRY_DSN" ]; then echo "Missing temporary DSN. No cloud send attempted."; exit 1; fi
+          node scripts/release-lab/cloud-smoke.mjs evidence/playwright-receipts.json --send-cloud
+      - name: Remove private transient report
+        if: always()
+        run: rm -f results/release-lab/cloud-smoke-private.json
