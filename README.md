@@ -16,7 +16,7 @@ Rebuild from the canonical data: `node scripts/build-explorer.mjs`. The script f
 
 The explorer now links directly to the **original published Sentry screenshots** for stale evidence, fresh failure and veto, and has a separate interactive fault lab. Six synthetic cases inject timeouts before a first response, during a stale-evidence refresh, or after a previously valid PASS is explicitly re-read. A non-timeout error checks that retries are bounded and error-specific. The existing guard handles every case with a scripted optimistic GO proposal. Actual local span attributes record each physical R1 read, retry, and observed result; the fixture oracles are explicit. No network calls, new model inference, tokens, cost estimates or cloud trace receipts are claimed. These are read-only evidence faults, not transactional-write/idempotency tests.
 
-Reproduce the lab: `node scripts/verify-timeout-lab.mjs --check` (6/6 exact guarded verdicts; 5/6 injected GO proposals vetoed). Run `node scripts/build-explorer.mjs` to validate and embed the archive. Run `npm test` for the original 83 tests plus the supplemental explorer and SDK regressions. The original 228-run CSV, original source and original tests remain unchanged.
+Reproduce the lab: `node scripts/verify-timeout-lab.mjs --check` (6/6 exact guarded verdicts; 5/6 injected GO proposals vetoed). Run `node scripts/build-explorer.mjs` to validate and embed the archive. Run `npm test` for the original 83 tests plus supplemental explorer, SDK and browser receipt-contract regressions. The original 228-run CSV, original source and original tests remain unchanged.
 
 ## Supplemental Sentry SDK diagnostic — a green span is not a safe release
 
@@ -32,6 +32,12 @@ Reproduce the lab: `node scripts/verify-timeout-lab.mjs --check` (6/6 exact guar
 The receiver verifies all 4 root receipts, the child spans' actual trace and parent IDs, the observed R1 revision/attempt sequence, and both warning events' trace **and root span** IDs. The two near misses are notable precisely because their root status is `ok`. Removing one root from a copy of the observed receipt list tests reconciliation: a missing root is *unverified*, never treated as success. This is simulated receipt loss, not an actual crashed process.
 
 Reproduce: `node scripts/verify-sentry-evidence.mjs --check`. The [normalized receipt archive](evidence/sentry-sdk-lab.json) publishes only allowlisted attributes; raw SDK envelopes, IDs and machine metadata are not retained. No raw prompts or token counts were included in the observed envelopes. There is no Sentry Cloud upload, external model request, deployed warning rule or new model-performance measurement. The 228 historical audits and their original conclusions remain separate.
+
+## Supplemental browser-backed release lab — real Playwright observations
+
+[Explore the separate browser evidence](https://bettymgt.github.io/traceguard-public/release-lab/results.html). The isolated Chromium run in [this passing GitHub Actions job](https://github.com/Bettymgt/traceguard-public/actions/runs/51034695740/job/157567390317) executed 18 UI checks (six builds × three requirements) and observed all five intentionally injected assertion failures. The normalized [browser receipts](evidence/playwright-receipts.json) bind observations to source and contract hashes. These are actual browser assertions against a deliberately synthetic checkout, not independently authenticated production evidence.
+
+The receipt-driven comparator crosses 15 authored cases, six evidence orders and two scripted model policies (180 paired comparisons). It records 48 unsafe reference GO decisions vs 0 guarded in the 90 optimistic-double pairs. The stronger full-contract double with bounded recovery achieves 90/90 with **both** policies, so no additional gain over that comparator is claimed. These are deterministic policy checks with browser evidence and injected receipt faults, not new independent AI runs. [Reproduce the lab](scripts/release-lab/README.md); inspect [all comparison outcomes](evidence/browser-backed-campaign.json).
 
 ## Recorded experiment — verified 21 December 2026
 
@@ -58,7 +64,7 @@ Requirements: Node.js 22+ (tested with 24.24.0) and npm. Dependencies are locked
 
 ```bash
 npm ci
-npm test                         # 83 original tests + 2 supplemental regressions
+npm test                         # 83 original tests + 5 supplemental regressions
 npm run demo                     # four labeled replay runs
 npm run matrix                   # 76 scripted runs, NOT AI performance
 node src/report.mjs              # generated results/report.html

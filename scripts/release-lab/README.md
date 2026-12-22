@@ -24,7 +24,15 @@ python scripts/test-explorer.py
 
 The Python runner starts its own loopback server and saves a normalized report under the ignored `results/` directory. The receipt contract rejects duplicates, missing rows, inconsistent observations, unexpected contract outcomes and source hash mismatches. The separate comparison crosses 15 authored receipt scenarios with all six evidence orders and two model doubles, both subject to the same 12-turn limit. The optimistic double ignores missing evidence; the stronger double independently validates provenance and requests up to two fresh retries. Both policies receive identical model code for a given pair. Receipt loss, tampering and timeouts are injected faults; they are not browser failures. This is **scripted policy evaluation, not additional actual AI inference**. Report unsafe approvals, unnecessary holds, incomplete audits and exact outcomes, even if the strong reference matches the guard.
 
-A standard GitHub-hosted public-repository CI job is configured on the isolated branch only. It doesn't send Sentry telemetry or call a hosted model, and prints the normalized output to the job log without uploading private artifacts. Actual results must be checked in the execution log; don't report an unrun workflow as a pass.
+A standard GitHub-hosted public-repository CI job is configured on the isolated branch only. It doesn't send Sentry telemetry or call a hosted model, and prints the normalized output to the job log without uploading private artifacts. [Observed successful execution](https://github.com/Bettymgt/traceguard-public/actions/runs/51034695740/job/157567390317): 18 actual observations, five expected failures, 180 paired deterministic comparisons. The normalized receipt output is archived in `evidence/playwright-receipts.json`. The two policies tie with the strong model double (90/90 each).
+
+## Separate real-model loopback smoke
+
+The optional isolated CI workflow pins the official Ollama release by SHA-256, loads the local Qwen2.5 1.5B model, and runs four cases under both policies with actual browser receipts. The Sentry SDK receiver verifies real model spans, provider token accounting, root and parent IDs, and any emitted warning's trace/root linkage. It never uses an external DSN. Only a completed observed run can establish the result.
+
+```bash
+node scripts/release-lab/local-model-smoke.mjs evidence/playwright-receipts.json
+```
 
 ## Optional, separate Sentry Cloud smoke
 

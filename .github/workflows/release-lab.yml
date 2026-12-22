@@ -25,4 +25,6 @@ jobs:
       - run: python -m playwright install --with-deps chromium --only-shell
       - run: python scripts/release-lab/playwright_receipts.py
       - run: node scripts/release-lab/independent-campaign.mjs results/release-lab/playwright-receipts.json
+      - run: node scripts/release-lab/build-results.mjs
+      - run: git diff --exit-code -- docs/release-lab/results.html
       - run: python scripts/test-explorer.py

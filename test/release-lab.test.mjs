@@ -27,3 +27,12 @@ test('all receipt-fault scenarios and six orders compare both policies under the
  }
  assert.equal(report.summary['full-contract double with two fresh retries'].baseline.unsafeGo,0); // do not manufacture a strong-reference advantage
 });
+
+test('archived browser evidence reproduces the separate scripted matrix without changing historical campaign',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const read=name=>JSON.parse(readFileSync(new URL('../evidence/'+name,import.meta.url),'utf8'));
+ const actual=loadReceipts(read('playwright-receipts.json'));
+ assert.ok(actual.actual);assert.equal(actual.receipts.size,18);
+ assert.equal([...actual.receipts.values()].filter(r=>r.status==='FAIL').length,5);
+ assert.deepEqual(await compare(actual),read('browser-backed-campaign.json'));
+});

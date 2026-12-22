@@ -59,5 +59,15 @@ with sync_playwright() as p:
   assert mobile.evaluate('document.documentElement.scrollWidth <= window.innerWidth'), 'Horizontal overflow on mobile'
   mobile.screenshot(path=str(Path(tempfile.gettempdir())/'traceguard-mobile.png'),full_page=True)
   mobile.locator('#outcome').select_option('veto');expect(mobile.locator('#visible-count')).to_have_text('30 of 114 matched pairs');mobile.locator('#pair-list button').first.tap();expect(mobile.locator('#inspect-body')).to_contain_text('prevented it')
+  page.get_by_role('link',name='Explore browser proof').click()
+  expect(page.get_by_role('heading',name='A passing receipt is not enough.')).to_be_visible()
+  expect(page.locator('table').first.locator('tbody tr')).to_have_count(18)
+  expect(page.locator('table').nth(1).locator('tbody tr')).to_have_count(2)
+  expect(page.get_by_text('The strong reference ties the guard here.',exact=False)).to_be_visible()
+  mobile.goto((project/'docs/release-lab/results.html').as_uri())
+  expect(mobile.get_by_role('heading',name='A passing receipt is not enough.')).to_be_visible()
+  assert mobile.evaluate('document.documentElement.scrollWidth <= window.innerWidth'), 'Browser proof overflows mobile'
+  assert not errors,errors
+  print('PASS: browser-proof page, 18 receipt rows, two comparators, mobile width.')
   print('PASS: campaign metrics, six outcome filters, round/search filter, empty state, reset, pair selection, guided examples, byte-identical download, supplemental data, no JS errors/network requests, mobile layout and touch interaction.')
   browser.close()
