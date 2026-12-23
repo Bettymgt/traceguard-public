@@ -53,3 +53,49 @@ test('Cloud evidence panel exposes all 12 CI/Sentry comparisons with exact count
  assert.match(panel,/not.*every span attribute/i);
  assert.match(readFileSync(new URL('docs/decision-lab.html',base),'utf8'),/href="replay\.html#cloud-reconciliation"/);
 });
+
+test('portable release reports are reproducible, source-bound and distinguish missing, stale and current evidence',()=>{
+ const read=p=>readFileSync(new URL(p,base),'utf8');
+ const cases=['missing-auth-proof','stale-all-invoice','healthy'];
+ const paths=cases.map(id=>'docs/reports/'+id+'.html');
+ const before=paths.map(read);
+ execFileSync(process.execPath,['scripts/build-judge-replay.mjs'],{cwd:base,encoding:'utf8'});
+ const manifest=JSON.parse(read('evidence/cloud-smoke-2026-12-22.json'));
+ const obs=JSON.parse(read('evidence/cloud-child-reconciliation-2026-12-23.json'));
+ const payload=JSON.parse(read('docs/decision-lab.html').match(/const data=(\{.*?\});const \$/s)[1]);
+ for(const [i,id] of cases.entries()){
+  const html=read(paths[i]),c=payload.cases.find(x=>x.id===id);
+  assert.equal(html,before[i]);
+  assert.match(html,/Synthetic evidence.*not a production approval/);
+  assert.match(html,/Second warning remains unverified/);
+  assert.match(html,/not an independent review of every span attribute/);
+  assert.doesNotMatch(html,/<script\b|<iframe\b|<img\b|<link\b|src=|url\(/i);
+  assert.ok(html.includes('data-case="'+id+'"'));
+  const fmt=n=>n.toLocaleString('en-US');
+  for(const mode of ['baseline','guarded']){
+   const ci=manifest.rows.find(x=>x.case===id&&x.mode===mode),o=obs.rows.find(x=>x.case===id&&x.mode===mode);
+   const row=html.match(new RegExp('<tr data-policy="'+mode+'">([\\s\\S]*?)</tr>'))?.[1];
+   assert.ok(row);
+   for(const v of [ci.proposed,ci.verdict,ci.oracle])assert.ok(row.includes('>'+v+'<'),v);
+   const counts=html.match(new RegExp('<tr data-counts="'+mode+'">([\\s\\S]*?)</tr>'))?.[1];
+   assert.ok(counts);
+   assert.deepEqual([...counts.matchAll(/<td class="pair">([^<]+)<\/td>/g)].map(x=>x[1]),[[o.observedModelCalls,ci.modelCalls],[o.observedToolSpans,ci.toolExecutions],[o.observedTokenTotal,ci.inputTokens+ci.outputTokens]].map(x=>x.map(fmt).join(' / ')));
+   assert.ok(counts.includes(id==='missing-auth-proof'?'Indirect match':'Direct label'));
+  }
+  for(const e of c.evidence){
+   const row=html.match(new RegExp('<article data-requirement="'+e.id+'"[\\s\\S]*?</article>'))?.[0];
+   assert.ok(row,e.id);
+   assert.ok(row.includes(e.initial?.proof??'WITHHELD'));
+   assert.ok(row.includes(e.current.proof));
+   assert.ok(row.includes(e.current.revision));
+   if(e.initial&&e.initial.revision!==c.target)assert.ok(row.includes('STALE'));
+   if(!e.initial)assert.match(row,/not delivered to the audit/i);
+   for(const v of Object.values(e.current.observed))assert.ok(row.includes(String(v)),String(v));
+  }
+  for(const filename of ['playwright-receipts.json','cloud-smoke-2026-12-22.json','cloud-child-reconciliation-2026-12-23.json'])assert.ok(html.includes(filename));
+ }
+ assert.match(read(paths[1]),/€27\.49/);assert.match(read(paths[1]),/€27\.50/);
+ assert.match(read('docs/decision-lab.html'),/id="download-report"[^>]*download/);
+ assert.match(read('docs/decision-lab.html'),/reports\/.*\.html/);
+ assert.match(read('docs/replay.html'),/id="download-report"[^>]*download/);
+});

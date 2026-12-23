@@ -1,6 +1,7 @@
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 import os
+from tempfile import TemporaryDirectory
 project = Path(__file__).resolve().parents[1]
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'), args=['--no-sandbox','--disable-dev-shm-usage'])
@@ -68,6 +69,15 @@ with sync_playwright() as p:
         expect(page.locator('#outcomes strong')).to_have_text(['GO','GO','BLOCKED'])
         expect(page.locator('#trace-note')).to_contain_text('independently observed')
         expect(page.get_by_role('link',name='Compare all 12 Sentry timelines with CI')).to_have_attribute('href','replay.html#cloud-reconciliation')
+        for link in ['view-report','download-report']:
+            expect(page.locator('#'+link)).to_have_attribute('href','reports/missing-auth-proof.html')
+        with page.expect_download() as downloaded:
+            page.locator('#download-report').click()
+        with TemporaryDirectory() as temp:
+            path=Path(temp)/downloaded.value.suggested_filename
+            downloaded.value.save_as(path)
+            assert path.name=='traceguard-missing-auth-proof.html'
+            assert path.read_bytes()==(project/'docs/reports/missing-auth-proof.html').read_bytes()
         page.get_by_role('button',name='Next case').click()
         expect(page.locator('#reveal')).to_be_hidden()
         expect(page.get_by_role('button',name='NO_GO',exact=True)).to_be_disabled()
@@ -76,10 +86,17 @@ with sync_playwright() as p:
         page.get_by_role('button',name='NO_GO',exact=True).click()
         expect(page.locator('#result-heading')).to_have_text('Your decision matches the experimental oracle.')
         expect(page.locator('#trace-summary')).to_contain_text('6 tool spans')
+        expect(page.locator('#download-report')).to_have_attribute('href','reports/stale-all-invoice.html')
         page.get_by_role('button',name='Next case').click()
         expect(page.locator('#reveal')).to_be_hidden()
         page.get_by_role('button',name='GO',exact=True).click()
         expect(page.locator('#outcomes strong')).to_have_text(['GO','GO','GO'])
+        expect(page.locator('#download-report')).to_have_attribute('href','reports/healthy.html')
+        page.locator('#view-report').click()
+        expect(page.locator('h1')).to_have_text('Release decision report')
+        expect(page.locator('.verdict')).to_have_text('GO')
+        assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth'),f'report overflow at {width}px'
+        page.go_back()
         expect(page.locator('#result-heading')).to_have_text('Your decision matches the experimental oracle.')
         assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth'),f'challenge overflow at {width}px'
         assert not errors,errors

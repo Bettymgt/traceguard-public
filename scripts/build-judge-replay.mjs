@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
+import {writeReleaseReports} from './release-report.mjs';
 import {loadReceipts} from './release-lab/receipt-contract.mjs';
 const read=p=>JSON.parse(readFileSync(new URL('../evidence/'+p,import.meta.url),'utf8'));
-const {receipts}=loadReceipts(read('playwright-receipts.json'));
+const browserArchive=read('playwright-receipts.json');
+const {receipts}=loadReceipts(browserArchive);
 const cloud=read('cloud-smoke-2026-12-22.json'), verification=cloud.cloudVerification;
 assert.equal(cloud.complete,true); assert.equal(cloud.flushed,true);
 assert.equal(verification.observedRootCount,cloud.rows.length); assert.equal(verification.receivedTraceIdDigest,cloud.traceIdDigest);
@@ -70,4 +72,5 @@ writeFileSync(new URL('../docs/replay.html',import.meta.url),template.replace('/
 const challengeTemplate=readFileSync(new URL('./decision-lab-template.html',import.meta.url),'utf8');
 assert.equal(challengeTemplate.split('/*__REPLAY_DATA__*/').length,2);
 writeFileSync(new URL('../docs/decision-lab.html',import.meta.url),challengeTemplate.replace('/*__REPLAY_DATA__*/',data));
-console.log('PASS: paired trace review and decision lab built from recorded evidence; no new model invocation.');
+writeReleaseReports(cases,cloud,child,browserArchive);
+console.log('PASS: paired trace review, decision lab and release reports built from recorded evidence; no new model invocation.');
