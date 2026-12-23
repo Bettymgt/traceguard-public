@@ -8,7 +8,9 @@ TraceGuard is a sandbox for a version-aware QA release agent. A green check from
 
 ## Guided release review
 
-[**Start the guided review — no login**](https://bettymgt.github.io/traceguard-public/replay.html). Compare the reference and guarded outcomes on three selected pairs of the separately recorded 12-audit Cloud smoke, then inspect Chromium evidence, normalized telemetry and the release verdict. The confirmed missing-auth-proof warning and observed token counts are explicitly distinguished from the other CI-only child-span summaries. A separate comparison above the replay is generated from the validated original 228-audit archive, showing both unsafe approvals and successful eligible approvals. This is a replay of recorded evidence, not a new inference run or production claim.
+[**Would you ship? — blind release decision**](https://bettymgt.github.io/traceguard-public/decision-lab.html). Review three recorded, synthetic scenarios without seeing the recorded verdicts first. Choose GO, NO_GO or BLOCKED; then compare your choice with the reference and guarded policies. In the stale-evidence scenario, inspect the recorded refresh before deciding. The review does not collect votes, run a new model or generate telemetry; it is an educational decision exercise, not a new experiment.
+
+[**Start the guided review — no login**](https://bettymgt.github.io/traceguard-public/replay.html). Compare the reference and guarded outcomes on three selected pairs of the separately recorded 12-audit Cloud smoke, then inspect Chromium evidence, normalized telemetry and the release verdict. The confirmed missing-auth-proof warning and observed token counts are explicitly distinguished from the other CI-only child-span summaries. The Sentry stage now compares both policies using the exact observed chat-token counts and physical tool-span counts, plainly separating the Cloud observations from CI-manifest verdicts. A separate comparison above the replay is generated from the validated original 228-audit archive, showing both unsafe approvals and successful eligible approvals. This is a replay of recorded evidence, not a new inference run or production claim.
 
 Rebuild: `node scripts/build-judge-replay.mjs`. Verify with `CHROMIUM_PATH=/usr/bin/chromium python scripts/test-judge-replay.py` (omit the environment variable if using Playwright's own Chromium).
 
@@ -96,7 +98,7 @@ Requirements: Node.js 22+ (tested with 24.24.0) and npm. Dependencies are locked
 
 ```bash
 npm ci
-npm test                         # 83 original tests + 9 supplemental regressions (92 total)
+npm test                         # 83 original tests + 10 supplemental regressions (93 total)
 npm run demo                     # four labeled replay runs
 npm run matrix                   # 76 scripted runs, NOT AI performance
 node src/report.mjs              # generated results/report.html

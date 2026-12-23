@@ -27,7 +27,7 @@ const cases=definitions.map(d=>{
  assert(evidence.every(e=>e.current));
  const representative=verification.representativeTrace.case===d.id?verification.representativeTrace:null;
  if(representative){assert(verification.verifiedWarningCases.includes(d.id));assert.equal(representative.observedLlmCalls,guarded.modelCalls);assert.equal(representative.observedToolExecutions,guarded.toolExecutions);assert.equal(representative.observedTokenTotal,guarded.inputTokens+guarded.outputTokens);assert.equal(representative.observedChatTokenCounts.reduce((a,b)=>a+b,0),representative.observedTokenTotal);}
- return {...d,evidence,reference,guarded,representative,observed:child.rows.find(r=>r.case===d.id&&r.mode==="guarded")};
+ return {...d,evidence,reference,guarded,representative,observed:child.rows.find(r=>r.case===d.id&&r.mode==="guarded"),observedReference:child.rows.find(r=>r.case===d.id&&r.mode==="baseline")};
 });
 assert.equal(cases[0].reference.verdict,'GO');assert.equal(cases[0].guarded.proposed,'GO');assert.equal(cases[0].guarded.verdict,'BLOCKED');
 assert.equal(cases[1].evidence[2].initial.status,'PASS');assert.equal(cases[1].evidence[2].current.status,'FAIL');
@@ -45,4 +45,7 @@ assert.equal(template.split('/*__REPLAY_DATA__*/').length,2);
 assert.equal(template.split('<!--__CAMPAIGN_SUMMARY__-->').length,2);
 const data=JSON.stringify({cases,verifiedAt:verification.verifiedAt,roots:verification.observedRootCount,warningCount:cloud.warningCount,observedWarnings:verification.observedWarningCount,ciRun:cloud.ciRun}).replaceAll('<','\\u003c');
 writeFileSync(new URL('../docs/replay.html',import.meta.url),template.replace('/*__REPLAY_DATA__*/',data).replace('<!--__CAMPAIGN_SUMMARY__-->',summaryHtml));
-console.log('PASS: replay built using three verified paired CI records and validated Chromium receipts; no new model invocation.');
+const challengeTemplate=readFileSync(new URL('./decision-lab-template.html',import.meta.url),'utf8');
+assert.equal(challengeTemplate.split('/*__REPLAY_DATA__*/').length,2);
+writeFileSync(new URL('../docs/decision-lab.html',import.meta.url),challengeTemplate.replace('/*__REPLAY_DATA__*/',data));
+console.log('PASS: paired trace review and decision lab built from recorded evidence; no new model invocation.');
