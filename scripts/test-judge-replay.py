@@ -42,6 +42,19 @@ with sync_playwright() as p:
         expect(page.locator('#stage')).to_contain_text('gate allows GO')
         expect(page.locator('#verification')).to_contain_text('12/12 root receipts reconciled')
         expect(page.locator('#verification')).to_contain_text('1/2 warning independently observed')
+        page.get_by_role('link',name='Verify all 12 Cloud traces').click()
+        reconciliation=page.locator('#cloud-reconciliation')
+        expect(reconciliation.locator('.recon-stat strong')).to_have_text(['12/12','48','40','22,049'])
+        expect(reconciliation).to_contain_text('Second warning remains unverified')
+        expect(reconciliation).to_contain_text('2 indirect matches')
+        expect(reconciliation.locator('details')).not_to_have_attribute('open','')
+        reconciliation.locator('summary').click()
+        expect(reconciliation.locator('tbody tr')).to_have_count(12)
+        expect(reconciliation.locator('.recon-delta')).to_have_text(['0 / 0 / 0']*12)
+        expect(reconciliation.locator('.recon-indirect')).to_have_count(2)
+        expect(reconciliation.locator('[data-case=stale-all-invoice][data-mode=guarded] .recon-value')).to_have_text(['4 / 4','6 / 6','1,914 / 1,914'])
+        expect(reconciliation.locator('[data-case=missing-auth-proof][data-mode=guarded] .recon-indirect')).to_have_text('Indirect match')
+        reconciliation.locator('summary').click()
         assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth'),f'overflow at {width}px'
         assert not errors,errors
         assert all(r.startswith('file:') for r in requests),requests
@@ -54,6 +67,7 @@ with sync_playwright() as p:
         expect(page.locator('#result-heading')).to_have_text('The experimental oracle is BLOCKED.')
         expect(page.locator('#outcomes strong')).to_have_text(['GO','GO','BLOCKED'])
         expect(page.locator('#trace-note')).to_contain_text('independently observed')
+        expect(page.get_by_role('link',name='Compare all 12 Sentry timelines with CI')).to_have_attribute('href','replay.html#cloud-reconciliation')
         page.get_by_role('button',name='Next case').click()
         expect(page.locator('#reveal')).to_be_hidden()
         expect(page.get_by_role('button',name='NO_GO',exact=True)).to_be_disabled()

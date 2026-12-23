@@ -29,3 +29,27 @@ test('paired trace review and decision lab reproduce exact archived values witho
   assert.ok(payload.cases[2].evidence.every(e=>e.initial.status==='PASS'&&e.initial.revision===payload.cases[2].target));
  }
 });
+
+test('Cloud evidence panel exposes all 12 CI/Sentry comparisons with exact counts and explicit identity limits',()=>{
+ const html=readFileSync(new URL('docs/replay.html',base),'utf8');
+ const panel=html.match(/<section[^>]*id="cloud-reconciliation"[^>]*>([\s\S]*?)<\/section>/)?.[1];
+ assert.ok(panel,'Cloud reconciliation panel must be present in the generated guided review');
+ const cells=[...panel.matchAll(/<tr data-case="([^"]+)" data-mode="([^"]+)">([\s\S]*?)<\/tr>/g)];
+ const archive=JSON.parse(readFileSync(new URL('evidence/cloud-child-reconciliation-2026-12-23.json',base)));
+ assert.equal(cells.length,12);
+ const keys=new Set();
+ const fmt=n=>n.toLocaleString('en-US');
+ for(const [,fixture,mode,row] of cells){
+  const key=fixture+':'+mode;
+  assert.ok(!keys.has(key),'Duplicate comparison '+key);keys.add(key);
+  const a=archive.rows.find(r=>r.case===fixture&&r.mode===mode);assert.ok(a,key);
+  const numbers=[...row.matchAll(/<td class="recon-value">([^<]+)<\/td>/g)].map(m=>m[1]);
+  assert.deepEqual(numbers,[[a.observedModelCalls,a.manifestModelCalls],[a.observedToolSpans,a.manifestToolExecutions],[a.observedTokenTotal,a.manifestTokenTotal]].map(pair=>pair.map(fmt).join(' / ')));
+  assert.match(row,/0 \/ 0 \/ 0/);
+  assert.match(row,fixture==='missing-auth-proof'?/Indirect match/:/Direct label/);
+ }
+ for(const value of ['12/12','48','40','22,049','1/2','2 indirect matches']) assert.ok(panel.includes(value),value);
+ assert.match(panel,/second warning remains unverified/i);
+ assert.match(panel,/not.*every span attribute/i);
+ assert.match(readFileSync(new URL('docs/decision-lab.html',base),'utf8'),/href="replay\.html#cloud-reconciliation"/);
+});

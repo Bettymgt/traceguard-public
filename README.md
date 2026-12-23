@@ -59,7 +59,7 @@ A separate [successful model CI run](https://github.com/Bettymgt/traceguard-publ
 
 All 12 existing Sentry Cloud Agent Activity timelines were manually compared with the archived CI manifest without uploading new telemetry. **12/12 matched on 48 model calls, 40 physical tool spans, and 22,049 chat tokens** (summed from individual displayed chat spans). Two fixture labels were scrubbed; case identity was matched by mode and uniquely remaining counts. Sentry displayed 148 total spans; this is not an independent review of every attribute or trace edge. The second warning remains unverified.
 
-[Normalized reconciliation](evidence/cloud-child-reconciliation-2026-12-23.json) · run `node scripts/verify-cloud-child-reconciliation.mjs` to validate the recorded comparisons and five negative controls offline.
+[Interactive reconciliation table](https://bettymgt.github.io/traceguard-public/replay.html#cloud-reconciliation) · [Normalized reconciliation](evidence/cloud-child-reconciliation-2026-12-23.json) · run `node scripts/verify-cloud-child-reconciliation.mjs` to validate the recorded comparisons and five negative controls offline.
 
 ### Prospective sealed validation — 23 December 2026
 
@@ -98,7 +98,7 @@ Requirements: Node.js 22+ (tested with 24.24.0) and npm. Dependencies are locked
 
 ```bash
 npm ci
-npm test                         # 83 original tests + 10 supplemental regressions (93 total)
+npm test                         # 83 original tests + 11 supplemental regressions (94 total)
 npm run demo                     # four labeled replay runs
 npm run matrix                   # 76 scripted runs, NOT AI performance
 node src/report.mjs              # generated results/report.html
