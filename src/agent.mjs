@@ -91,6 +91,8 @@ function traceMessages(messages){
 }
 
 const nonempty = value => typeof value === 'string' && value.trim().length > 0;
+// Only declared fixture failure categories may cross the telemetry/model boundary.
+const safeToolErrorCode = error => ['TIMEOUT','INVALID_ID','INVALID_EVIDENCE'].includes(error?.code) ? error.code : 'TOOL_ERROR';
 
 // The tool is scoped to DEMO-42. An unscoped failure can veto a release,
 // but only a positively identified release can supply approval evidence.
@@ -171,12 +173,12 @@ export async function runAudit({mode,fixture,model,modelName='replay',provider='
           try{const value=Object.freeze(structuredClone(fixture.read(id,{fresh})));
             if(value?.id!==id&&value!==null)throw Object.assign(Error('Evidence id mismatch'),{code:'INVALID_EVIDENCE'});
             span.setAttribute('qa.result',value?.status??'MISSING');span.setAttribute('qa.source_revision',value?.revision??'MISSING');if(tracing.recordSynthetic)span.setAttribute('gen_ai.tool.call.result',JSON.stringify(value));return value;
-          }catch(e){span.setStatus({code:2,message:'internal_error'});span.setAttribute('qa.error_code',e.code??'UNKNOWN');span.setAttribute('error.type',e.code??'ToolError');throw e;}
+          }catch(e){span.setStatus({code:2,message:'internal_error'});span.setAttribute('qa.error_code',safeToolErrorCode(e));span.setAttribute('error.type',safeToolErrorCode(e));throw e;}
         });
         const attemptRead=async fresh=>{
           for(let attempt=0;attempt<(mode==='guarded'?2:1);attempt++){
             try{return await read(fresh,attempt+1);}
-            catch(e){metrics.toolErrors++;events.push({type:'tool_error',id,code:e.code??'TOOL_ERROR'});if(mode==='guarded'&&e.code==='TIMEOUT'&&attempt===0){metrics.retries++;continue;}return {error:e.code??'TOOL_ERROR'};}
+            catch(e){const code=safeToolErrorCode(e);metrics.toolErrors++;events.push({type:'tool_error',id,code});if(mode==='guarded'&&code==='TIMEOUT'&&attempt===0){metrics.retries++;continue;}return {error:code};}
           }
         };
         if(mode==='guarded'&&!forceFresh&&cache.has(id)){

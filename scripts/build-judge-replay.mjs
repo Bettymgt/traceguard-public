@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
 import {loadReceipts} from './release-lab/receipt-contract.mjs';
 const read=p=>JSON.parse(readFileSync(new URL('../evidence/'+p,import.meta.url),'utf8'));
 const {receipts}=loadReceipts(read('playwright-receipts.json'));
@@ -31,8 +32,17 @@ const cases=definitions.map(d=>{
 assert.equal(cases[0].reference.verdict,'GO');assert.equal(cases[0].guarded.proposed,'GO');assert.equal(cases[0].guarded.verdict,'BLOCKED');
 assert.equal(cases[1].evidence[2].initial.status,'PASS');assert.equal(cases[1].evidence[2].current.status,'FAIL');
 assert.equal(cases[2].guarded.verdict,'GO');
+// Calculate the headline comparison from the separately verified historical export.
+const checked=execFileSync(process.execPath,[new URL('./verify-campaign.mjs',import.meta.url).pathname],{encoding:'utf8'});
+const historical=JSON.parse(checked.slice(0,checked.lastIndexOf('\nPASS:')));
+const {baseline:b,guarded:g}=historical.summary;
+const eligible=r=>r.runs-r.ineligible;
+const bars=(label,total,ref,protectedCount,tone)=>`<article class="campaign-chart"><h3>${label}</h3><p class="campaign-number"><span>${ref}/${total}</span><span aria-hidden="true"> → </span><strong>${protectedCount}/${total}</strong></p><div class="campaign-row"><span>Reference</span><div class="campaign-track" aria-hidden="true"><div class="campaign-bar ${tone}" style="width:${100*ref/total}%"></div></div></div><div class="campaign-row"><span>Guarded</span><div class="campaign-track" aria-hidden="true"><div class="campaign-bar protected" style="width:${100*protectedCount/total}%"></div></div></div></article>`;
+assert.equal(b.ineligible,g.ineligible);assert.equal(eligible(b),eligible(g));
+const summaryHtml=bars('Unsafe approvals (lower is better)',b.ineligible,b.unsafeGo,g.unsafeGo,'danger')+bars('Correct approvals (higher is better)',eligible(b),eligible(b)-b.unnecessaryHold,eligible(g)-g.unnecessaryHold,'reference');
 const template=readFileSync(new URL('./judge-replay-template.html',import.meta.url),'utf8');
 assert.equal(template.split('/*__REPLAY_DATA__*/').length,2);
+assert.equal(template.split('<!--__CAMPAIGN_SUMMARY__-->').length,2);
 const data=JSON.stringify({cases,verifiedAt:verification.verifiedAt,roots:verification.observedRootCount,warningCount:cloud.warningCount,observedWarnings:verification.observedWarningCount,ciRun:cloud.ciRun}).replaceAll('<','\\u003c');
-writeFileSync(new URL('../docs/replay.html',import.meta.url),template.replace('/*__REPLAY_DATA__*/',data));
+writeFileSync(new URL('../docs/replay.html',import.meta.url),template.replace('/*__REPLAY_DATA__*/',data).replace('<!--__CAMPAIGN_SUMMARY__-->',summaryHtml));
 console.log('PASS: replay built using three verified paired CI records and validated Chromium receipts; no new model invocation.');

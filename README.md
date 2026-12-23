@@ -8,7 +8,7 @@ TraceGuard is a sandbox for a version-aware QA release agent. A green check from
 
 ## Guided release review
 
-[**Start the guided review — no login**](https://bettymgt.github.io/traceguard-public/replay.html). Compare the reference and guarded outcomes on three selected pairs of the separately recorded 12-audit Cloud smoke, then inspect Chromium evidence, normalized telemetry and the release verdict. The confirmed missing-auth-proof warning and observed token counts are explicitly distinguished from the other CI-only child-span summaries. This is a replay of recorded evidence, not a new inference run or production claim.
+[**Start the guided review — no login**](https://bettymgt.github.io/traceguard-public/replay.html). Compare the reference and guarded outcomes on three selected pairs of the separately recorded 12-audit Cloud smoke, then inspect Chromium evidence, normalized telemetry and the release verdict. The confirmed missing-auth-proof warning and observed token counts are explicitly distinguished from the other CI-only child-span summaries. A separate comparison above the replay is generated from the validated original 228-audit archive, showing both unsafe approvals and successful eligible approvals. This is a replay of recorded evidence, not a new inference run or production claim.
 
 Rebuild: `node scripts/build-judge-replay.mjs`. Verify with `CHROMIUM_PATH=/usr/bin/chromium python scripts/test-judge-replay.py` (omit the environment variable if using Playwright's own Chromium).
 
@@ -22,7 +22,7 @@ Rebuild from the canonical data: `node scripts/build-explorer.mjs`. The script f
 
 The explorer now links directly to the **original published Sentry screenshots** for stale evidence, fresh failure and veto, and has a separate interactive fault lab. Six synthetic cases inject timeouts before a first response, during a stale-evidence refresh, or after a previously valid PASS is explicitly re-read. A non-timeout error checks that retries are bounded and error-specific. The existing guard handles every case with a scripted optimistic GO proposal. Actual local span attributes record each physical R1 read, retry, and observed result; the fixture oracles are explicit. No network calls, new model inference, tokens, cost estimates or cloud trace receipts are claimed. These are read-only evidence faults, not transactional-write/idempotency tests.
 
-Reproduce the lab: `node scripts/verify-timeout-lab.mjs --check` (6/6 exact guarded verdicts; 5/6 injected GO proposals vetoed). Run `node scripts/build-explorer.mjs` to validate and embed the archive. Run `npm test` for the original 83 tests plus supplemental explorer, SDK and browser receipt-contract regressions. The original 228-run CSV, original source and original tests remain unchanged.
+Reproduce the lab: `node scripts/verify-timeout-lab.mjs --check` (6/6 exact guarded verdicts; 5/6 injected GO proposals vetoed). Run `node scripts/build-explorer.mjs` to validate and embed the archive. Run `npm test` for the original 83 tests plus supplemental explorer, SDK and browser receipt-contract regressions. The original 228-run CSV and original tests remain unchanged. The campaign source is preserved at the pinned [pre-hardening snapshot](https://github.com/Bettymgt/traceguard-public/tree/913e6eb244a459795a90c1dfa1426acf374b72c9).
 
 ## Supplemental Sentry SDK diagnostic — a green span is not a safe release
 
@@ -69,7 +69,7 @@ Eight authored, previously unevaluated combinations of synthetic receipt transpo
 | Unsafe GO (6 ineligible cases) | 2/6 | 0/6 |
 | Unnecessary holds (2 eligible cases) | 1/2 | 0/2 |
 
-[Protocol](scripts/holdout/protocol.json) · [Runner](scripts/holdout/run.mjs) · [All measured outcomes](evidence/sealed-holdout-2026-12-23.json). Check the sealed input hashes with `node scripts/holdout/run.mjs --check`. To reproduce, install Ollama 0.40.25, pull `qwen2.5:1.5b` (recorded digest in result), start Ollama on loopback, and run `TG_SEALED_SHA256=33dedec8445055d81068db863b6e75fb40817020bfdf6cc3f5547c09667ac0f6 node scripts/holdout/run.mjs`. No DSN or model API key is required. This is separate from the 228-audit campaign and the 12 Cloud audits: no additional Cloud ingestion, no held-out population estimate, no blind or independent test, no production safety claim.
+[Protocol](scripts/holdout/protocol.json) · [Runner](scripts/holdout/run.mjs) · [All measured outcomes](evidence/sealed-holdout-2026-12-23.json). Check the sealed input hashes with `node scripts/holdout/run.mjs --check` **at the pinned [pre-hardening snapshot](https://github.com/Bettymgt/traceguard-public/tree/913e6eb244a459795a90c1dfa1426acf374b72c9)**, not on the newer privacy-hardened main branch. To reproduce at that snapshot, install Ollama 0.40.25, pull `qwen2.5:1.5b` (recorded digest in result), start Ollama on loopback, and run `TG_SEALED_SHA256=33dedec8445055d81068db863b6e75fb40817020bfdf6cc3f5547c09667ac0f6 node scripts/holdout/run.mjs`. No DSN or model API key is required. This is separate from the 228-audit campaign and the 12 Cloud audits: no additional Cloud ingestion, no held-out population estimate, no blind or independent test, no production safety claim.
 
 ## Recorded experiment — verified 21 December 2026
 
@@ -96,7 +96,7 @@ Requirements: Node.js 22+ (tested with 24.24.0) and npm. Dependencies are locked
 
 ```bash
 npm ci
-npm test                         # 83 original tests + 8 supplemental regressions (91 total)
+npm test                         # 83 original tests + 9 supplemental regressions (92 total)
 npm run demo                     # four labeled replay runs
 npm run matrix                   # 76 scripted runs, NOT AI performance
 node src/report.mjs              # generated results/report.html
@@ -171,11 +171,15 @@ invoke_agent TraceGuard              (gen_ai.invoke_agent)
 
 Compare `qa.source_revision` with `qa.target_revision` on tool spans. The root records `qa.proposed`, `qa.verdict`, `qa.oracle` and `qa.decision_reason`; `qa.pair_id` and `qa.round` correlate the before/after audits. The `qa.proposed=GO` versus `qa.verdict!=GO` signal identifies a near miss even when the final decision is correct. The original article contains the six Sentry screenshots and the demo shows the actual diagnosis.
 
+## Supplemental SDK privacy regression — 23 December 2026
+
+A new loopback SDK test injects a synthetic marker into tool and model exception messages and arbitrary error codes. The test initially failed against the pre-hardening source because an unrecognized tool error code reached the serialized SDK envelope. The correction maps unrecognized tool error codes to `TOOL_ERROR` before recording telemetry, local events or feeding errors back to the model. Known fixture codes remain available; bounded timeout retries and release decisions are unchanged on the original regression suite. The test now checks the full received envelopes, model input and local events. Reproduce with `node --test test/sdk-privacy.test.mjs`. No new Cloud traces, production data or global privacy guarantee are claimed. This is a separate regression, not part of the original model campaign or sealed holdout.
+
 ## Public evidence and provenance
 
 - [`evidence/campaign-228.csv`](evidence/campaign-228.csv) is a privacy-minimized export of all 228 recorded runs, with trace IDs removed. The retained `seenInSentry` flag records the prior receipt check; it is **not** a fresh or independently public verification of Sentry ingestion.
 - [`scripts/verify-campaign.mjs`](scripts/verify-campaign.mjs) validates the case/round/policy pairs against the actual fixture oracles and recomputes headline metrics. This verifies the export's arithmetic, not the authenticity of each model response.
-- Original experiment code: campaign commit `e1cae3f`; the original `src/`, 83 original tests, `package.json` and `package-lock.json` files in this clean publication match that tested snapshot; supplemental tests are separate. [`evidence/source-sha256.txt`](evidence/source-sha256.txt) records their SHA-256 checksums. Documentation and the export verifier were added for public review.
+- Original experiment code: campaign commit `e1cae3f`; the original source, 83 original tests and dependency files are preserved at [public snapshot `913e6eb`](https://github.com/Bettymgt/traceguard-public/tree/913e6eb244a459795a90c1dfa1426acf374b72c9). Check out that exact snapshot to verify [`evidence/source-sha256.txt`](evidence/source-sha256.txt) and the sealed protocol. The new `src/agent.mjs` hardens error metadata; archived hashes and measurements are unchanged. The historical audits were not rerun with the hardening.
 - The original private Git history, raw trace IDs, prompts, credentials, private dashboard and CI logs are not included. Prompt/response content recording and hosted model access are disabled by default.
 
 Built for the [Sentry Agent Tracing Challenge](https://dev.to/challenges/sentry-2026-12-02). Original work by Betty (Lead QA Automation), with AI assistance. The public snapshot is provided for challenge review and reproducibility.
